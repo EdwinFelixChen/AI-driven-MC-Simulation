@@ -1,0 +1,7 @@
+data/
+models/
+__pycache__/
+*.pyc
+.venv/
+learn/*.png
+/single_photon_mc.png
