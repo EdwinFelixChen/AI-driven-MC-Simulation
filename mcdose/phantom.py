@@ -1,4 +1,6 @@
-"""Random voxel phantoms and beams for building a training set."""
+"""Random voxel phantoms and beams (shared by the MC and the AI).
+
+The AI's input channels are built from these in mcdose/ai/data.py."""
 import numpy as np
 
 N = 32          # voxels per side
@@ -38,20 +40,3 @@ def random_beam(rng, width=(2.0, 8.0)):
     return {"cx": rng.uniform(5, SIZE - 5), "cy": rng.uniform(5, SIZE - 5),
             "w": rng.uniform(*width)}
 
-
-def network_inputs(rho, beam):
-    """The 3 input channels the U-Net sees.
-
-    0: density (scaled)
-    1: beam mask - 1 for voxels directly under the field, else 0
-    2: radiological depth - density integrated along the beam direction
-       (a cheap physics feature: how much 'water-equivalent' material the
-       beam has crossed to reach each voxel)
-    """
-    c = (np.arange(N) + 0.5) * VOXEL
-    x, y = np.meshgrid(c, c, indexing="ij")
-    half = beam["w"] / 2
-    in_field = (abs(x - beam["cx"]) < half) & (abs(y - beam["cy"]) < half)
-    mask = np.repeat(in_field[:, :, None], N, axis=2).astype(np.float32)
-    rad_depth = np.cumsum(rho, axis=2) * VOXEL - 0.5 * rho * VOXEL
-    return np.stack([rho / 2.0, mask, rad_depth / SIZE]).astype(np.float32)

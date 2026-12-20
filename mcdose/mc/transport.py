@@ -6,6 +6,10 @@ interaction with probability rho(voxel)/rho_max; otherwise it is a "virtual"
 collision and the photon just keeps going. This avoids computing exact
 voxel-boundary crossings and is exact in distribution.
 """
+import os
+import time
+from concurrent.futures import ProcessPoolExecutor
+
 import numpy as np
 
 from .physics import compton_fraction, mu_mass, rotate, sample_compton
@@ -30,6 +34,8 @@ def simulate(density, voxel_cm, beam, n_photons, energy=1.25, seed=0,
     rho_max = density.max()
     edep = np.zeros(density.size)
     flat = density.ravel()
+    nz = density.shape[2]                 # strides for the flat voxel index
+    nyz = density.shape[1] * nz
     firsts = []
 
     for start in range(0, n_photons, batch):
@@ -41,27 +47,31 @@ def simulate(density, voxel_cm, beam, n_photons, energy=1.25, seed=0,
         pos[:, 2] = 0.0
         u = np.tile([0.0, 0.0, 1.0], (m, 1))
         E = np.full(m, energy)
-        primary = np.ones(m, bool)
-        first = np.full(m, np.inf)  # inf = never interacted
+        primary = np.ones(m, bool)  # not yet interacted (only tracked if return_first)
 
         while E.size:
             # 1) step to the next tentative collision (as if density were rho_max)
-            s = -np.log(rng.random(E.size)) / (mu_mass(E) * rho_max)
+            mu = mu_mass(E)          # looked up once per step, reused in step 3
+            s = -np.log(rng.random(E.size)) / (mu * rho_max)
             pos += s[:, None] * u
-            inside = np.all((pos >= 0) & (pos < size), axis=1)
-            pos, u, E, primary = pos[inside], u[inside], E[inside], primary[inside]
+            # still inside the phantom? Checked one column (x, y, z) at a time:
+            # numpy is much faster on long columns than across short rows of 3.
+            x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+            inside = (x >= 0) & (x < size) & (y >= 0) & (y < size) & (z >= 0) & (z < size)
+            pos, u, E, mu = pos[inside], u[inside], E[inside], mu[inside]
+            if return_first:
+                primary = primary[inside]
             ijk = (pos / voxel_cm).astype(int)
-            vox = np.ravel_multi_index(ijk.T, density.shape)
+            vox = (ijk[:, 0] * nyz + ijk[:, 1] * nz) + ijk[:, 2]   # flat voxel index
 
             # 2) real or virtual collision?
             real = rng.random(E.size) * rho_max < flat[vox]
             if return_first:
-                hit = real & primary
-                firsts.append(pos[hit, 2])
-            primary &= ~real
+                firsts.append(pos[real & primary, 2])
+                primary &= ~real
 
             # 3) for real collisions choose Compton vs photoelectric
-            compton = real & (rng.random(E.size) < compton_fraction(E))
+            compton = real & (rng.random(E.size) < compton_fraction(E, mu))
             photo = real & ~compton
 
             # photoelectric: all energy deposited, photon gone
@@ -78,7 +88,9 @@ def simulate(density, voxel_cm, beam, n_photons, energy=1.25, seed=0,
             np.add.at(edep, vox[low], E[low])
 
             alive = ~photo & ~low
-            pos, u, E, primary = pos[alive], u[alive], E[alive], primary[alive]
+            pos, u, E = pos[alive], u[alive], E[alive]
+            if return_first:
+                primary = primary[alive]
 
     voxel_mass = flat * voxel_cm**3                     # grams
     dose = np.divide(edep, voxel_mass, out=np.zeros_like(edep), where=voxel_mass > 0)
@@ -87,3 +99,26 @@ def simulate(density, voxel_cm, beam, n_photons, energy=1.25, seed=0,
         f = np.concatenate(firsts) if firsts else np.array([])
         return dose, f
     return dose
+
+
+def _timed_simulate(kwargs):
+    t0 = time.perf_counter()
+    dose = simulate(**kwargs)
+    return dose, time.perf_counter() - t0
+
+
+def simulate_many(jobs, workers=None):
+    """Run several independent simulate() calls at once, one per CPU core.
+
+    jobs: list of dicts of simulate() keyword arguments.
+    Returns [(dose, seconds), ...] in the same order as jobs. Each job keeps its
+    own seed, so the doses are identical to running the jobs one by one.
+
+    The calling script must keep its work under `if __name__ == "__main__":`,
+    because on macOS/Windows each worker process starts by re-importing it.
+    """
+    workers = min(workers or os.cpu_count() or 1, len(jobs))
+    if workers <= 1:
+        return [_timed_simulate(j) for j in jobs]
+    with ProcessPoolExecutor(workers) as pool:
+        return list(pool.map(_timed_simulate, jobs))

@@ -12,8 +12,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from mcdose.physics import mu_mass                     # noqa: E402
-from mcdose.transport import simulate                  # noqa: E402
+from mcdose.mc.physics import mu_mass                     # noqa: E402
+from mcdose.mc.transport import simulate                  # noqa: E402
 
 FIG = Path(__file__).resolve().parents[1] / "figures"
 FIG.mkdir(exist_ok=True)

@@ -11,7 +11,8 @@ even though he didn't write it all. When he asks about code, explain the
 physics or ML intuition first, then the code. Keep explanations
 beginner-friendly but precise. GUIDE.md is the walkthrough.
 
-Layout: `mcdose/` (physics, transport, phantom, metrics, data, unet),
-`scripts/01-04` (run in order), `learn/single_photon_mc.py` (minimal loop
+Layout: `mcdose/mc/` (physics, transport: the Monte Carlo), `mcdose/ai/` (unet,
+data: the network and its inputs), `mcdose/phantom.py` + `metrics.py` (shared),
+`scripts/01-06` (run in order), `learn/single_photon_mc.py` (minimal loop
 version). Simplifications are listed in README "Limitations". Keep them honest
 and don't overclaim clinical relevance.

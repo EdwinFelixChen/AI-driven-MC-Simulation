@@ -37,9 +37,13 @@ def sigma_kn(E):
     return 2 * np.pi * RE**2 * (a + b)
 
 
-def compton_fraction(E):
-    """Probability that an interaction at energy E is Compton (vs photoelectric)."""
-    return np.clip(NE_WATER * sigma_kn(E) / mu_mass(E), 0.0, 1.0)
+def compton_fraction(E, mu=None):
+    """Probability that an interaction at energy E is Compton (vs photoelectric).
+
+    mu: mu_mass(E) if the caller already has it (saves a second table lookup)."""
+    if mu is None:
+        mu = mu_mass(E)
+    return np.clip(NE_WATER * sigma_kn(E) / mu, 0.0, 1.0)
 
 
 def sample_compton(E, rng):
@@ -69,18 +73,23 @@ def sample_compton(E, rng):
 
 
 def rotate(u, cos_t, phi):
-    """Rotate unit vectors u (n,3) by polar angle theta and azimuth phi."""
+    """Rotate unit vectors u (n,3) by polar angle theta and azimuth phi.
+
+    Written column by column (x, y, z) rather than with np.stack / np.linalg.norm:
+    numpy is much faster on long columns than on short rows of 3."""
     sin_t = np.sqrt(np.clip(1 - cos_t**2, 0, None))
     ux, uy, uz = u[:, 0], u[:, 1], u[:, 2]
     d = np.sqrt(np.clip(1 - uz**2, 1e-12, None))
     cp, sp = np.cos(phi), np.sin(phi)
-    new = np.stack([
-        ux * cos_t + sin_t * (ux * uz * cp - uy * sp) / d,
-        uy * cos_t + sin_t * (uy * uz * cp + ux * sp) / d,
-        uz * cos_t - d * sin_t * cp,
-    ], axis=1)
+    new = np.empty_like(u)
+    new[:, 0] = ux * cos_t + sin_t * (ux * uz * cp - uy * sp) / d
+    new[:, 1] = uy * cos_t + sin_t * (uy * uz * cp + ux * sp) / d
+    new[:, 2] = uz * cos_t - d * sin_t * cp
     # Photons travelling (almost) along z: the general formula divides by ~0
     along_z = np.abs(uz) > 0.99999
     if along_z.any():
-        new[along_z] = np.stack([sin_t * cp, sin_t * sp, cos_t * np.sign(uz)], axis=1)[along_z]
-    return new / np.linalg.norm(new, axis=1, keepdims=True)
+        st, c, s = sin_t[along_z], cp[along_z], sp[along_z]
+        new[along_z] = np.stack([st * c, st * s, cos_t[along_z] * np.sign(uz[along_z])], axis=1)
+    # renormalise to remove round-off drift
+    norm = np.sqrt(new[:, 0] ** 2 + new[:, 1] ** 2 + new[:, 2] ** 2)
+    return new / norm[:, None]

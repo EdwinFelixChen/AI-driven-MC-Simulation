@@ -1,6 +1,6 @@
 """
 The simplest possible version: one photon at a time with basic Python loops.
-Read this first. mcdose/transport.py does exactly the same thing, but for
+Read this first. mcdose/mc/transport.py does exactly the same thing, but for
 hundreds of thousands of photons at once with numpy (and through
 non-uniform phantoms).
 
@@ -8,7 +8,7 @@ Goal: send a pencil beam of 1.25 MeV photons (about Co-60 energy) into a
 30 x 30 x 30 cm block of water, track every photon interaction, and
 record where energy is deposited in a 60 x 60 x 60 voxel grid.
 
-Physics simplifications (keep these in mind; you'll list them in the README):
+Physics simplifications:
   - Only two interactions: Compton scattering and photoelectric absorption.
     (Pair production needs E > 1.022 MeV and is tiny here; coherent
     scattering barely changes direction or energy.)

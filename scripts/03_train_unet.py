@@ -14,8 +14,8 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcdose.data import load_split   # noqa: E402
-from mcdose.unet import UNet3D       # noqa: E402
+from mcdose.ai.data import load_split   # noqa: E402
+from mcdose.ai.unet import UNet3D       # noqa: E402
 
 p = argparse.ArgumentParser()
 p.add_argument("--epochs", type=int, default=40)

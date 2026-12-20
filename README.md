@@ -33,7 +33,7 @@ readable lines, one photon at a time.
 
 ## How it works
 
-**Monte Carlo transport** (`mcdose/transport.py`). Each photon's free path is
+**Monte Carlo transport** (`mcdose/mc/transport.py`). Each photon's free path is
 sampled from an exponential distribution with the material's attenuation
 coefficient (NIST XCOM data for water). At each interaction the photon either
 Compton scatters, with angle and energy sampled from the Klein–Nishina
@@ -58,11 +58,11 @@ use 3.2×10⁷ photons (about 1% voxel noise). A separate **out-of-distribution*
 set uses wider fields (9–12 cm) and more inserts, to test whether the
 uncertainty estimate notices unfamiliar inputs.
 
-**Network** (`mcdose/unet.py`). A 3D U-Net with 3 input channels: density, a
+**Network** (`mcdose/ai/unet.py`). A 3D U-Net with 3 input channels: density, a
 beam mask, and **radiological depth** (density integrated along the beam, a
 cheap physics-informed feature). It is trained with MSE loss, so on noisy MC
 targets it learns the average dose, which means it also denoises. Dropout
-stays on at inference: 20 passes give a mean (the prediction) and a standard
+stays on at inference: 100 passes give a mean (the prediction) and a standard
 deviation (the uncertainty).
 
 **Hybrid evaluation** (`scripts/04_hybrid_eval.py`). For each case it reports

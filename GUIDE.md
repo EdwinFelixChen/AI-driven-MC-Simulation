@@ -26,7 +26,7 @@ a high dose and healthy organs a low one.
 
 ---
 
-## 1. Monte Carlo transport (`learn/single_photon_mc.py`, then `mcdose/transport.py`)
+## 1. Monte Carlo transport (`learn/single_photon_mc.py`, then `mcdose/mc/transport.py`)
 
 ### 1a. How far does a photon go? (exponential sampling)
 In a material with attenuation coefficient μ (units 1/cm), the chance a photon
@@ -92,7 +92,7 @@ Energy is conserved.
 
 ---
 
-## 2. The dataset (`mcdose/phantom.py`, `scripts/02_make_dataset.py`)
+## 2. The dataset (`mcdose/phantom.py`, `mcdose/ai/data.py`, `scripts/02_make_dataset.py`)
 
 - **Phantom:** a 16 cm water cube in 32³ voxels (5 mm each) with 1–4 random
   lung (0.20–0.35 g/cm³) or bone (1.6–1.9 g/cm³) spheres or boxes.
@@ -110,7 +110,7 @@ Energy is conserved.
 
 ---
 
-## 3. The 3D U-Net (`mcdose/unet.py`, `scripts/03_train_unet.py`)
+## 3. The 3D U-Net (`mcdose/ai/unet.py`, `scripts/03_train_unet.py`)
 
 **Inputs (3 channels, each 32³):**
 1. Density.
@@ -134,7 +134,7 @@ the "low-statistics MC" idea in the paper's ref. 29. Augmentation: mirror x and
 y, since the physics doesn't care.
 
 **MC dropout.** Dropout randomly zeroes channels. Leave it on at prediction
-time and run the network 20 times. Where the answers disagree, the model is
+time and run the network 100 times. Where the answers disagree, the model is
 unsure. That spread approximates *model uncertainty* (paper Section 4,
 "Uncertainty Quantification").
 

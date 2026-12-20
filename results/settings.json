@@ -1,0 +1,8 @@
+{
+ "flag_threshold": 1.7151279211044312,
+ "flag_pct": 80,
+ "passes": 100,
+ "fallback_photons": 10000000,
+ "device": "mps",
+ "seed": 0
+}

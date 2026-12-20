@@ -22,7 +22,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from mcdose.phantom import VOXEL, random_beam, random_phantom   # noqa: E402
-from mcdose.transport import simulate                          # noqa: E402
+from mcdose.mc.transport import simulate                          # noqa: E402
 
 
 def make_split(name, n_cases, photons, seed, width=(2.0, 8.0), n_inserts=(1, 4)):
