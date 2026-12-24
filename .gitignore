@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 learn/*.png
 /single_photon_mc.png
+CLAUDE.md
+GUIDE.md
